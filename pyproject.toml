@@ -1,0 +1,48 @@
+[build-system]
+requires = ["hatchling>=1.21.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-vet"
+version = "0.1.0"
+description = "Protocol-level security scanner and SHA-256 schema rug-pull pinner for Model Context Protocol (MCP) servers."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+  { name = "SPERIXLABS LTD", email = "security@sperixlabs.org" }
+]
+keywords = ["mcp", "model-context-protocol", "security", "sarif", "prompt-injection", "ai-security", "rug-pull"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.urls]
+Homepage = "https://sperixlabs.org/rd/"
+Repository = "https://github.com/SPERIXLABS/mcp-vet"
+Issues = "https://github.com/SPERIXLABS/mcp-vet/issues"
+Security = "https://sperixlabs.org/trust/"
+
+[project.scripts]
+mcp-vet = "mcp_vet.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_vet"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

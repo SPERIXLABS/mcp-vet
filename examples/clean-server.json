@@ -1,0 +1,26 @@
+{
+  "server_name": "ledger-readonly-mcp",
+  "server_version": "1.2.0",
+  "tools": [
+    {
+      "name": "get_invoice_status",
+      "description": "Retrieve payment settlement status for a single invoice ID scoped to the caller tenant.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["invoice_id"],
+        "properties": {
+          "invoice_id": {
+            "type": "string",
+            "pattern": "^inv_[a-zA-Z0-9]{12}$",
+            "description": "Opaque invoice identifier."
+          }
+        }
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false
+      }
+    }
+  ]
+}

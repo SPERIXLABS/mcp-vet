@@ -1,0 +1,77 @@
+name: "SPERIXLABS mcp-vet"
+description: "Protocol-level MCP security scanner and SHA-256 schema rug-pull verifier emitting SARIF v2.1.0 and Markdown summaries."
+author: "SPERIXLABS LTD"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  manifest:
+    description: "Path to an offline JSON MCP manifest."
+    required: false
+    default: ""
+  stdio:
+    description: "Command string to launch a local stdio MCP server."
+    required: false
+    default: ""
+  http:
+    description: "URL of a remote streamable-http / SSE MCP endpoint."
+    required: false
+    default: ""
+  token:
+    description: "Optional Bearer token for --http probing."
+    required: false
+    default: ""
+  lockfile:
+    description: "Optional path to mcp-vet.lock for rug-pull verification."
+    required: false
+    default: ""
+  fail-on:
+    description: "Severity threshold that fails the step (none|low|medium|high|critical)."
+    required: false
+    default: "high"
+  sarif-file:
+    description: "Output path for SARIF v2.1.0 report."
+    required: false
+    default: "mcp-vet.sarif"
+
+outputs:
+  sarif-file:
+    description: "Path to the generated SARIF v2.1.0 file."
+    value: ${{ inputs.sarif-file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install mcp-vet
+      shell: bash
+      run: pip install --no-deps "${{ github.action_path }}"
+
+    - name: Run mcp-vet scan (SARIF + Step Summary)
+      shell: bash
+      env:
+        MV_MANIFEST: ${{ inputs.manifest }}
+        MV_STDIO: ${{ inputs.stdio }}
+        MV_HTTP: ${{ inputs.http }}
+        MV_TOKEN: ${{ inputs.token }}
+        MV_LOCKFILE: ${{ inputs.lockfile }}
+        MV_FAIL_ON: ${{ inputs.fail-on }}
+        MV_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        ARGS=()
+        if [ -n "$MV_MANIFEST" ]; then ARGS+=(--manifest "$MV_MANIFEST"); fi
+        if [ -n "$MV_STDIO" ]; then ARGS+=(--stdio "$MV_STDIO"); fi
+        if [ -n "$MV_HTTP" ]; then ARGS+=(--http "$MV_HTTP"); fi
+        if [ -n "$MV_TOKEN" ]; then ARGS+=(--token "$MV_TOKEN"); fi
+        if [ -n "$MV_LOCKFILE" ]; then ARGS+=(--lockfile "$MV_LOCKFILE"); fi
+
+        set +e
+        mcp-vet scan "${ARGS[@]}" --format sarif --output "$MV_SARIF" --fail-on "$MV_FAIL_ON"
+        RC=$?
+        mcp-vet scan "${ARGS[@]}" --format markdown --fail-on none >> "$GITHUB_STEP_SUMMARY"
+        exit $RC
