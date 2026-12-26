@@ -44,3 +44,25 @@ jobs:
             echo "Expected exit code 1 on poisoned manifest, got $RC"
             exit 1
           fi
+
+  self-test-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate lockfile for clean example
+        run: |
+          pip install -e .
+          mcp-vet lock --manifest examples/clean-server.json --output clean.lock
+
+      - name: Execute composite action.yml against clean manifest + lockfile
+        uses: ./
+        with:
+          manifest: examples/clean-server.json
+          lockfile: clean.lock
+          fail-on: low
+          sarif-file: action-test.sarif
+
+      - name: Validate action.yml SARIF v2.1.0 output
+        run: |
+          python3 -c "import json; d=json.load(open('action-test.sarif')); assert d['version']=='2.1.0'; assert len(d['runs'][0]['results'])==0"

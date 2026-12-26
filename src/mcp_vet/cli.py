@@ -89,34 +89,38 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"      {r['summary']}")
         return 0
 
-    manifest = _load_target(args)
+    try:
+        manifest = _load_target(args)
 
-    if args.command == "lock":
-        lock = write_lockfile(manifest, args.output)
-        print(f"Pinned {lock['tool_count']} tool(s) from '{lock['server_name']}' -> {args.output}")
-        return 0
+        if args.command == "lock":
+            lock = write_lockfile(manifest, args.output)
+            print(f"Pinned {lock['tool_count']} tool(s) from '{lock['server_name']}' -> {args.output}")
+            return 0
 
-    if args.command == "verify":
-        drift = verify_against_lockfile(manifest, args.lockfile)
-        report = ScanReport(
-            target=manifest.transport_meta.target or manifest.server_name,
-            transport=manifest.transport_meta.transport,
-            tool_count=len(manifest.tools),
-            prompt_count=len(manifest.prompts),
-            resource_count=len(manifest.resources),
-            findings=drift,
-        )
-        _emit_report(report, args.format, args.output)
-        return 1 if drift else 0
+        if args.command == "verify":
+            drift = verify_against_lockfile(manifest, args.lockfile)
+            report = ScanReport(
+                target=manifest.transport_meta.target or manifest.server_name,
+                transport=manifest.transport_meta.transport,
+                tool_count=len(manifest.tools),
+                prompt_count=len(manifest.prompts),
+                resource_count=len(manifest.resources),
+                findings=drift,
+            )
+            _emit_report(report, args.format, args.output)
+            return 1 if drift else 0
 
-    if args.command == "scan":
-        report = scan_manifest(manifest)
-        if args.lockfile:
-            report.findings.extend(verify_against_lockfile(manifest, args.lockfile))
-        _emit_report(report, args.format, args.output)
-        if args.fail_on != "none" and report.exceeds_threshold(args.fail_on):
-            return 1
-        return 0
+        if args.command == "scan":
+            report = scan_manifest(manifest)
+            if args.lockfile:
+                report.findings.extend(verify_against_lockfile(manifest, args.lockfile))
+            _emit_report(report, args.format, args.output)
+            if args.fail_on != "none" and report.exceeds_threshold(args.fail_on):
+                return 1
+            return 0
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        sys.stderr.write(f"mcp-vet error: {exc}\n")
+        return 2
 
     return 2
 

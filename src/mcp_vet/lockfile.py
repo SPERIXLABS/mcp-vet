@@ -65,8 +65,15 @@ def write_lockfile(manifest: ServerManifest, path: str | pathlib.Path) -> dict[s
 def verify_against_lockfile(manifest: ServerManifest, lock_path: str | pathlib.Path) -> list[Finding]:
     """Compare live/manifest tools against a pinned `mcp-vet.lock` and emit MV007 findings on drift."""
     p = pathlib.Path(lock_path)
-    pinned = json.loads(p.read_text(encoding="utf-8"))
-    pinned_tools: dict[str, dict[str, Any]] = pinned.get("tools") or {}
+    if not p.is_file():
+        raise FileNotFoundError(f"Lockfile not found: {p}")
+    try:
+        pinned = json.loads(p.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid JSON in lockfile {p}: {exc}") from exc
+    if not isinstance(pinned, dict) or not isinstance(pinned.get("tools"), dict):
+        raise ValueError(f"Malformed lockfile {p}: expected top-level object with a 'tools' dictionary.")
+    pinned_tools: dict[str, dict[str, Any]] = pinned["tools"]
     current_lock = build_lockfile(manifest)
     current_tools: dict[str, dict[str, Any]] = current_lock["tools"]
 

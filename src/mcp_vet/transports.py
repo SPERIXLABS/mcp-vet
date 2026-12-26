@@ -105,8 +105,17 @@ def _rpc_call_stdio(proc: subprocess.Popen[str], req_id: int, method: str, param
     msg: dict[str, Any] = {"jsonrpc": "2.0", "id": req_id, "method": method}
     if params is not None:
         msg["params"] = params
-    proc.stdin.write(json.dumps(msg) + "\n")
-    proc.stdin.flush()
+    try:
+        proc.stdin.write(json.dumps(msg) + "\n")
+        proc.stdin.flush()
+    except (BrokenPipeError, OSError) as exc:
+        err_out = ""
+        if proc.stderr is not None:
+            try:
+                err_out = proc.stderr.read().strip()[:300]
+            except Exception:
+                pass
+        raise RuntimeError(f"stdio MCP server exited before handling '{method}': {err_out or exc}") from exc
 
     for _ in range(50):
         line = proc.stdout.readline()
@@ -121,6 +130,19 @@ def _rpc_call_stdio(proc: subprocess.Popen[str], req_id: int, method: str, param
             continue
         if isinstance(obj, dict) and obj.get("id") == req_id:
             return obj
+    if proc.poll() is None:
+        try:
+            proc.wait(timeout=0.5)
+        except subprocess.TimeoutExpired:
+            pass
+    if proc.poll() is not None and proc.returncode != 0:
+        err_out = ""
+        if proc.stderr is not None:
+            try:
+                err_out = proc.stderr.read().strip()[:300]
+            except Exception:
+                pass
+        raise RuntimeError(f"stdio MCP server crashed (rc={proc.returncode}) during '{method}': {err_out}")
     return {}
 
 
@@ -147,8 +169,12 @@ def probe_stdio_server(command: str, timeout: float = 15.0) -> ServerManifest:
         )
         # Send initialized notification
         if proc.stdin is not None:
-            proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
-            proc.stdin.flush()
+            try:
+                proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
+                proc.stdin.flush()
+            except (BrokenPipeError, OSError) as exc:
+                err_out = proc.stderr.read().strip()[:300] if proc.stderr is not None else ""
+                raise RuntimeError(f"stdio MCP server exited during initialization: {err_out or exc}") from exc
 
         server_info = (init_res.get("result") or {}).get("serverInfo") or {}
         server_name = str(server_info.get("name") or argv[0])
