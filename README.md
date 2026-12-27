@@ -104,6 +104,12 @@ mcp-vet scan --manifest examples/clean-server.json --lockfile mcp-vet.lock --fai
 - Trust Center & Un-Gated Sample Pentest Report (`SPX-2026-089`): https://sperixlabs.org/trust/
 - Encrypted Scoping (OpenPGP WKD): `security@sperixlabs.org`
 
+## Running Tests
+
+```bash
+pytest
+```
+
 ## License
 
 MIT License — Copyright (c) 2026 **SPERIXLABS LTD**.
